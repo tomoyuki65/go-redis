@@ -1,0 +1,27 @@
+services:
+  api:
+    container_name: go-redis-api
+    build:
+      context: .
+      dockerfile: ./docker/local/go/Dockerfile
+    command: air -c .air.toml
+    volumes:
+      - ./src:/go/src
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    tty: true
+    stdin_open: true
+    depends_on:
+      - redis
+  redis:
+    image: redis:8.6.2
+    container_name: redis
+    command: redis-server
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+volumes:
+  redis-data:
