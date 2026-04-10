@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -34,6 +36,15 @@ func main() {
 		return c.JSON(http.StatusOK, res)
 	})
 
+	// redisクライアントの取得
+	ctx := context.Background()
+	rdb, err := database.NewRedisClientWithRetry(ctx)
+	if err != nil {
+		slog.Error("failed to get redis client", "error", err)
+		os.Exit(1)
+	}
+	defer rdb.Close()
+
 	// サンプルAPIを追加
 	apiV1 := e.Group("/api/v1")
 
@@ -63,13 +74,6 @@ func main() {
 		}
 
 		ctx := c.Request().Context()
-
-		// redisクライアントの取得
-		rdb, err := database.NewRedisClientWithRetry(ctx)
-		if err != nil {
-			errMsg := fmt.Sprintf("failed to get redis client: %v", err)
-			return echo.NewHTTPError(http.StatusInternalServerError, errMsg)
-		}
 
 		// データ登録処理
 		switch reqBody.Mode {
@@ -137,13 +141,6 @@ func main() {
 
 		ctx := c.Request().Context()
 
-		// redisクライアントの取得
-		rdb, err := database.NewRedisClientWithRetry(ctx)
-		if err != nil {
-			errMsg := fmt.Sprintf("failed to get redis client: %v", err)
-			return echo.NewHTTPError(http.StatusInternalServerError, errMsg)
-		}
-
 		// データ取得処理
 		val, err := rdb.Get(ctx, key).Result()
 		if err != nil {
@@ -170,13 +167,6 @@ func main() {
 		}
 
 		ctx := c.Request().Context()
-
-		// redisクライアントの取得
-		rdb, err := database.NewRedisClientWithRetry(ctx)
-		if err != nil {
-			errMsg := fmt.Sprintf("failed to get redis client: %v", err)
-			return echo.NewHTTPError(http.StatusInternalServerError, errMsg)
-		}
 
 		// データ削除処理
 		res, err := rdb.Del(ctx, key).Result()
